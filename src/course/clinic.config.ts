@@ -22,6 +22,17 @@ export const courseProfile: CourseProfile = {
       ],
     },
     { id: "doctor-lin-demo", displayName: "林醫師（虛構）", role: "doctor" },
+    {
+      id: "doctor-lin-shu-an-demo",
+      displayName: "林紓安醫師（虛構）",
+      role: "doctor",
+      availability: [
+        { weekday: 1, shiftId: "afternoon" },
+        { weekday: 1, shiftId: "evening" },
+        { weekday: 5, shiftId: "afternoon" },
+        { weekday: 5, shiftId: "evening" },
+      ],
+    },
     { id: "doctor-chen-demo", displayName: "陳醫師（虛構）", role: "doctor" },
     { id: "assistant-an-demo", displayName: "小安助理（虛構）", role: "assistant" },
     { id: "assistant-yu-demo", displayName: "小妤助理（虛構）", role: "assistant" },
