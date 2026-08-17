@@ -22,14 +22,18 @@ export const courseProfile: CourseProfile = {
         { weekday: 6, shiftId: "morning", weeksOfMonth: [1, 3] },
         { weekday: 6, shiftId: "afternoon", weeksOfMonth: [1, 3] },
       ],
+      scheduleNote: "休診：週日、一、二、四、五",
+      recurringOff: [0, 1, 2, 4, 5],
     },
     {
-      id: "doctor-huang-yu-jun-demo",
-      displayName: "黃榆均醫師",
+      id: "doctor-huang-yu-jyun-demo",
+      displayName: "黃榆鈞醫師",
       role: "doctor",
       availability: [
         { weekday: 2, shiftId: "afternoon" },
         { weekday: 2, shiftId: "evening" },
+        { weekday: 6, shiftId: "morning", weeksOfMonth: [2] },
+        { weekday: 6, shiftId: "afternoon", weeksOfMonth: [2] },
       ],
     },
     {
@@ -66,8 +70,8 @@ export const courseProfile: CourseProfile = {
       displayName: "朱柏非醫師",
       role: "doctor",
       availability: [
-        { weekday: 5, shiftId: "afternoon" },
-        { weekday: 5, shiftId: "evening" },
+        { weekday: 4, shiftId: "afternoon" },
+        { weekday: 4, shiftId: "evening" },
       ],
     },
     {
@@ -79,9 +83,15 @@ export const courseProfile: CourseProfile = {
         { weekday: 6, shiftId: "afternoon", weeksOfMonth: [4, 5] },
       ],
     },
-    { id: "assistant-an-demo", displayName: "小安助理", role: "assistant" },
-    { id: "assistant-yu-demo", displayName: "小妤助理", role: "assistant" },
-    { id: "assistant-le-demo", displayName: "小樂助理", role: "assistant" },
-    { id: "assistant-qing-demo", displayName: "小晴助理", role: "assistant" },
+    { id: "assistant-li-qing-na-demo", displayName: "李青娜", role: "assistant", assistantRole: "front-desk" },
+    { id: "assistant-cai-yu-rong-demo", displayName: "蔡語容", role: "assistant", assistantRole: "chairside" },
+    { id: "assistant-su-fei-en-demo", displayName: "蘇扉恩", role: "assistant", assistantRole: "chairside" },
+    {
+      id: "assistant-jing-yue-demo",
+      displayName: "晶悅 RITA",
+      role: "assistant",
+      scheduleNote: "支援助理",
+      assistantRole: "support",
+    },
   ],
 };

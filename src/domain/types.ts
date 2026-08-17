@@ -1,5 +1,6 @@
 export type PersonRole = "doctor" | "assistant";
 export type EntryState = "shift" | "leave";
+export type AssistantRole = "front-desk" | "chairside" | "floating" | "support";
 
 export interface ShiftDefinition {
   id: string;
@@ -13,6 +14,9 @@ export interface CoursePerson {
   displayName: string;
   role: PersonRole;
   availability?: Array<{ weekday: number; shiftId: string; weeksOfMonth?: number[] }>;
+  scheduleNote?: string;
+  recurringOff?: number[];
+  assistantRole?: AssistantRole;
 }
 
 export interface CourseProfile {
@@ -26,7 +30,7 @@ export interface ScheduleEntry {
   date: string;
   personId: string;
   state: EntryState;
-  shiftId?: string;
+  shiftIds?: string[];
   note?: string;
   updatedAt: number;
 }

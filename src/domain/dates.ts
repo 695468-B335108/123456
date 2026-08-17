@@ -21,6 +21,14 @@ export function startOfWeek(dateString: string): string {
   return toDateString(new Date(date.getTime() - daysFromMonday * DAY_MS));
 }
 
+export function weekdayOf(dateString: string): number {
+  return asUtcDate(dateString).getUTCDay();
+}
+
+export function weekOfMonth(dateString: string): number {
+  return Math.ceil(asUtcDate(dateString).getUTCDate() / 7);
+}
+
 export function addDays(dateString: string, days: number): string {
   return toDateString(new Date(asUtcDate(dateString).getTime() + days * DAY_MS));
 }

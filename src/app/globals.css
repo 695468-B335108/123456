@@ -118,6 +118,7 @@ a { color: inherit; }
 .schedule-cell:hover { background: #f3f7f5; }
 .schedule-cell.is-selected { border-color: var(--teal); background: var(--teal-light); }
 .empty-label { color: #98a19f; font-size: 12px; }
+.shift-label-group { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .shift-label, .leave-label { display: inline-block; padding: 6px 9px; font-size: 12px; font-weight: 700; }
 .shift-morning { background: var(--amber-light); color: var(--amber); }
 .shift-afternoon { background: var(--blue-light); color: var(--blue); }
@@ -128,7 +129,10 @@ a { color: inherit; }
 .cell-editor.is-open { display: flex; }
 .cell-editor h2 { margin: 4px 0 8px; font-size: 19px; }
 .cell-editor p { margin: 0; color: var(--muted); }
+.multi-select-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.multi-select-list strong { color: var(--ink); }
 .shift-button { min-width: 92px; }
+.shift-button.is-active { outline: 3px solid var(--teal); outline-offset: -3px; }
 .leave-button { border-color: #e9b9b2; }
 .site-footer { padding: 28px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: 12px; }
 

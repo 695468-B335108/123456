@@ -8,7 +8,7 @@ export function setShift(
   entries: ScheduleEntry[],
   date: string,
   personId: string,
-  shiftId: string,
+  shiftIds: string[],
   now = Date.now(),
 ): ScheduleEntry[] {
   const next: ScheduleEntry = {
@@ -16,10 +16,26 @@ export function setShift(
     date,
     personId,
     state: "shift",
-    shiftId,
+    shiftIds,
     updatedAt: now,
   };
   return replaceEntry(entries, next);
+}
+
+export function toggleShift(
+  entries: ScheduleEntry[],
+  date: string,
+  personId: string,
+  shiftId: string,
+  now = Date.now(),
+): ScheduleEntry[] {
+  const current = findEntry(entries, date, personId);
+  const currentShiftIds = current?.state === "shift" ? (current.shiftIds ?? []) : [];
+  const nextShiftIds = currentShiftIds.includes(shiftId)
+    ? currentShiftIds.filter((id) => id !== shiftId)
+    : [...currentShiftIds, shiftId];
+  if (nextShiftIds.length === 0) return removeEntry(entries, scheduleEntryId(date, personId));
+  return setShift(entries, date, personId, nextShiftIds, now);
 }
 
 export function setLeave(
@@ -70,6 +86,11 @@ export function isScheduleEntry(value: unknown): value is ScheduleEntry {
   ) {
     return false;
   }
-  if (entry.state === "leave") return entry.shiftId === undefined;
-  return entry.state === "shift" && typeof entry.shiftId === "string";
+  if (entry.state === "leave") return entry.shiftIds === undefined;
+  return (
+    entry.state === "shift" &&
+    Array.isArray(entry.shiftIds) &&
+    entry.shiftIds.length > 0 &&
+    entry.shiftIds.every((id) => typeof id === "string")
+  );
 }

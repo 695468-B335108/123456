@@ -29,7 +29,7 @@ function firestoreValue(entry: ScheduleEntry): Record<string, unknown> {
     state: entry.state,
     updatedAt: entry.updatedAt,
   };
-  if (entry.shiftId) value.shiftId = entry.shiftId;
+  if (entry.shiftIds) value.shiftIds = entry.shiftIds;
   if (entry.note) value.note = entry.note;
   return value;
 }

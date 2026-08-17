@@ -7,7 +7,7 @@ const entry: ScheduleEntry = {
   date: "2026-07-20",
   personId: "doctor-wang-demo",
   state: "shift",
-  shiftId: "morning",
+  shiftIds: ["morning"],
   updatedAt: 1,
 };
 

@@ -2,7 +2,7 @@
 
 import { COURSE_DATA_VERSION } from "@/course/safety";
 import { createScheduleRepository } from "@/data/create-schedule-repository";
-import { isScheduleEntry, scheduleEntryId } from "@/domain/schedule";
+import { isScheduleEntry, scheduleEntryId, findEntry, toggleShift } from "@/domain/schedule";
 import type {
   CourseExport,
   RepositoryMode,
@@ -77,14 +77,21 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       syncState,
       error,
       async saveShift(date, personId, shiftId) {
-        await save({
-          id: scheduleEntryId(date, personId),
-          date,
-          personId,
-          state: "shift",
-          shiftId,
-          updatedAt: Date.now(),
-        });
+        const nextEntries = toggleShift(entries, date, personId, shiftId);
+        const nextEntry = findEntry(nextEntries, date, personId);
+        setSyncState("saving");
+        setError(null);
+        try {
+          if (nextEntry) {
+            await repository.save(nextEntry);
+          } else {
+            await repository.remove(scheduleEntryId(date, personId));
+          }
+          if (repository.mode === "local") setSyncState("synced");
+        } catch (nextError) {
+          setError(nextError instanceof Error ? nextError.message : "儲存失敗");
+          setSyncState("error");
+        }
       },
       async saveLeave(date, personId) {
         await save({

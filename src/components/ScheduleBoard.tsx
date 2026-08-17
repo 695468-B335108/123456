@@ -1,7 +1,7 @@
 "use client";
 
 import { courseProfile } from "@/course/clinic.config";
-import { addDays, formatDay, formatWeekRange, startOfWeek, todayString, weekDates } from "@/domain/dates";
+import { addDays, formatDay, formatWeekRange, startOfWeek, todayString, weekDates, weekdayOf, weekOfMonth } from "@/domain/dates";
 import { findEntry } from "@/domain/schedule";
 import type { CoursePerson, ScheduleEntry } from "@/domain/types";
 import { useMemo, useState } from "react";
@@ -14,15 +14,45 @@ interface SelectedCell {
   personId: string;
 }
 
-function EntryLabel({ entry }: { entry: ScheduleEntry | undefined }) {
+function shiftLabelsOf(entry: ScheduleEntry): string {
+  return (entry.shiftIds ?? [])
+    .map((id) => courseProfile.shifts.find((item) => item.id === id)?.label ?? id)
+    .join("、");
+}
+
+function EntryLabel({ entry, isRecurringOff }: { entry: ScheduleEntry | undefined; isRecurringOff?: boolean }) {
+  if (!entry && isRecurringOff) return <span className="leave-label leave-auto">休假（固定）</span>;
   if (!entry) return <span className="empty-label">＋ 排班</span>;
   if (entry.state === "leave") return <span className="leave-label">休假</span>;
-  const shift = courseProfile.shifts.find((item) => item.id === entry.shiftId);
   return (
-    <span className={`shift-label shift-${entry.shiftId}`}>
-      {shift?.label ?? entry.shiftId}
+    <span className="shift-label-group">
+      {(entry.shiftIds ?? []).map((id) => {
+        const shift = courseProfile.shifts.find((item) => item.id === id);
+        return (
+          <span className={`shift-label shift-${id}`} key={id}>
+            {shift?.label ?? id}
+          </span>
+        );
+      })}
     </span>
   );
+}
+
+function isSameCell(a: SelectedCell, b: SelectedCell): boolean {
+  return a.date === b.date && a.personId === b.personId;
+}
+
+function hasAvailabilityOn(person: CoursePerson, date: string): boolean {
+  const weekday = weekdayOf(date);
+  return (person.availability ?? []).some(
+    (item) => item.weekday === weekday && (!item.weeksOfMonth || item.weeksOfMonth.includes(weekOfMonth(date))),
+  );
+}
+
+function isAutoOff(person: CoursePerson, date: string): boolean {
+  if (person.recurringOff?.includes(weekdayOf(date))) return true;
+  if (person.availability && !hasAvailabilityOn(person, date)) return true;
+  return false;
 }
 
 function PersonRows({
@@ -35,7 +65,7 @@ function PersonRows({
   people: CoursePerson[];
   dates: string[];
   entries: ScheduleEntry[];
-  selected: SelectedCell | null;
+  selected: SelectedCell[];
   onSelect(cell: SelectedCell): void;
 }) {
   return people.map((person) => (
@@ -54,18 +84,22 @@ function PersonRows({
             }).join("、")}
           </small>
         )}
+        {person.scheduleNote && (
+          <small className="schedule-note">{person.scheduleNote}</small>
+        )}
       </th>
       {dates.map((date) => {
         const entry = findEntry(entries, date, person.id);
-        const isSelected = selected?.date === date && selected.personId === person.id;
+        const isRecurringOff = !entry && isAutoOff(person, date);
+        const isSelected = selected.some((item) => isSameCell(item, { date, personId: person.id }));
         return (
           <td key={date}>
             <button
-              className={`schedule-cell ${entry ? `has-${entry.state}` : ""} ${isSelected ? "is-selected" : ""}`}
+              className={`schedule-cell ${entry ? `has-${entry.state}` : isRecurringOff ? "has-leave" : ""} ${isSelected ? "is-selected" : ""}`}
               onClick={() => onSelect({ date, personId: person.id })}
-              aria-label={`${person.displayName} ${formatDay(date)}：${entry?.state === "leave" ? "休假" : entry?.shiftId ?? "空白"}`}
+              aria-label={`${person.displayName} ${formatDay(date)}：${entry?.state === "leave" ? "休假" : entry ? shiftLabelsOf(entry) : isRecurringOff ? "休假（固定）" : "空白"}`}
             >
-              <EntryLabel entry={entry} />
+              <EntryLabel entry={entry} isRecurringOff={isRecurringOff} />
             </button>
           </td>
         );
@@ -76,13 +110,31 @@ function PersonRows({
 
 export function ScheduleBoard() {
   const [monday, setMonday] = useState(() => startOfWeek(todayString()));
-  const [selected, setSelected] = useState<SelectedCell | null>(null);
+  const [selected, setSelected] = useState<SelectedCell[]>([]);
   const { entries, syncState, error, saveShift, saveLeave, clearEntry } = useSchedule();
   const dates = useMemo(() => weekDates(monday), [monday]);
   const doctors = courseProfile.people.filter((person) => person.role === "doctor");
   const assistants = courseProfile.people.filter((person) => person.role === "assistant");
-  const selectedPerson = courseProfile.people.find((person) => person.id === selected?.personId);
-  const selectedEntry = selected ? findEntry(entries, selected.date, selected.personId) : undefined;
+
+  function toggleSelect(cell: SelectedCell) {
+    setSelected((current) => {
+      if (current.some((item) => isSameCell(item, cell))) {
+        return current.filter((item) => !isSameCell(item, cell));
+      }
+      if (current.length < 2) return [...current, cell];
+      return [cell];
+    });
+  }
+
+  const selectedItems = selected
+    .map((cell) => {
+      const person = courseProfile.people.find((item) => item.id === cell.personId);
+      if (!person) return null;
+      const entry = findEntry(entries, cell.date, cell.personId);
+      const isRecurringOff = !entry && isAutoOff(person, cell.date);
+      return { cell, person, entry, isRecurringOff };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
     <main className="page-shell">
@@ -90,7 +142,7 @@ export function ScheduleBoard() {
         <div>
           <p className="eyebrow">合成資料練習環境</p>
           <h1>{courseProfile.clinicName}</h1>
-          <p>點選任一格設定班別或休假；同一格再次選擇會直接更新，不會產生重複班。</p>
+          <p>點選任一格設定班別或休假，診次可複選（再點一次取消）；最多可同時選 2 格一起編輯。</p>
         </div>
         <SyncBadge />
       </section>
@@ -121,39 +173,72 @@ export function ScheduleBoard() {
             </thead>
             <tbody>
               <tr className="group-row"><th colSpan={8}>醫師</th></tr>
-              <PersonRows people={doctors} dates={dates} entries={entries} selected={selected} onSelect={setSelected} />
+              <PersonRows people={doctors} dates={dates} entries={entries} selected={selected} onSelect={toggleSelect} />
               <tr className="group-row"><th colSpan={8}>助理</th></tr>
-              <PersonRows people={assistants} dates={dates} entries={entries} selected={selected} onSelect={setSelected} />
+              <PersonRows people={assistants} dates={dates} entries={entries} selected={selected} onSelect={toggleSelect} />
             </tbody>
           </table>
         </div>
       </section>
 
-      <aside className={`cell-editor ${selected ? "is-open" : ""}`} aria-live="polite">
-        {selected && selectedPerson ? (
-          <>
-            <div>
-              <p className="eyebrow">編輯一格</p>
-              <h2>{selectedPerson.displayName} · {formatDay(selected.date)}</h2>
-              <p>目前：{selectedEntry ? <EntryLabel entry={selectedEntry} /> : "尚未排班"}</p>
-            </div>
-            <div className="editor-actions">
-              {courseProfile.shifts.map((shift) => (
+      <aside className={`cell-editor ${selectedItems.length > 0 ? "is-open" : ""}`} aria-live="polite">
+        {selectedItems.length === 1 ? (
+          <div>
+            <p className="eyebrow">編輯一格</p>
+            <h2>{selectedItems[0].person.displayName} · {formatDay(selectedItems[0].cell.date)}</h2>
+            <p>
+              目前：
+              {selectedItems[0].entry || selectedItems[0].isRecurringOff ? (
+                <EntryLabel entry={selectedItems[0].entry} isRecurringOff={selectedItems[0].isRecurringOff} />
+              ) : (
+                "尚未排班"
+              )}
+            </p>
+          </div>
+        ) : selectedItems.length === 2 ? (
+          <div>
+            <p className="eyebrow">編輯 2 格</p>
+            <ul className="multi-select-list">
+              {selectedItems.map(({ cell, person, entry, isRecurringOff }) => (
+                <li key={`${cell.personId}_${cell.date}`}>
+                  <strong>{person.displayName} · {formatDay(cell.date)}</strong>：
+                  {entry || isRecurringOff ? <EntryLabel entry={entry} isRecurringOff={isRecurringOff} /> : "尚未排班"}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p>選擇班表中的一格開始編輯，最多可同時選 2 格。</p>
+        )}
+        {selectedItems.length > 0 && (
+          <div className="editor-actions">
+            {courseProfile.shifts.map((shift) => {
+              const isActive =
+                selectedItems.length === 1 && (selectedItems[0].entry?.shiftIds ?? []).includes(shift.id);
+              return (
                 <button
-                  className={`button shift-button shift-${shift.id}`}
+                  className={`button shift-button shift-${shift.id} ${isActive ? "is-active" : ""}`}
                   key={shift.id}
-                  onClick={() => saveShift(selected.date, selected.personId, shift.id)}
+                  onClick={() => selectedItems.forEach(({ cell }) => saveShift(cell.date, cell.personId, shift.id))}
                 >
                   {shift.label}<small>{shift.start}–{shift.end}</small>
                 </button>
-              ))}
-              <button className="button leave-button" onClick={() => saveLeave(selected.date, selected.personId)}>休假</button>
-              <button className="button button-danger" onClick={() => clearEntry(selected.date, selected.personId)}>清除</button>
-              <button className="button button-quiet" onClick={() => setSelected(null)}>關閉</button>
-            </div>
-          </>
-        ) : (
-          <p>選擇班表中的一格開始編輯。</p>
+              );
+            })}
+            <button
+              className="button leave-button"
+              onClick={() => selectedItems.forEach(({ cell }) => saveLeave(cell.date, cell.personId))}
+            >
+              休假
+            </button>
+            <button
+              className="button button-danger"
+              onClick={() => selectedItems.forEach(({ cell }) => clearEntry(cell.date, cell.personId))}
+            >
+              清除
+            </button>
+            <button className="button button-quiet" onClick={() => setSelected([])}>關閉</button>
+          </div>
         )}
       </aside>
     </main>
