@@ -12,7 +12,7 @@ export interface CoursePerson {
   id: string;
   displayName: string;
   role: PersonRole;
-  availability?: Array<{ weekday: number; shiftId: string }>;
+  availability?: Array<{ weekday: number; shiftId: string; weeksOfMonth?: number[] }>;
 }
 
 export interface CourseProfile {

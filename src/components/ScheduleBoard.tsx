@@ -48,7 +48,9 @@ function PersonRows({
             示範可排：{person.availability.map((item) => {
               const weekdays = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
               const shift = courseProfile.shifts.find((value) => value.id === item.shiftId);
-              return `${weekdays[item.weekday]}${shift?.label ?? item.shiftId}`;
+              const label = `${weekdays[item.weekday]}${shift?.label ?? item.shiftId}`;
+              if (!item.weeksOfMonth) return label;
+              return `${label}（第${item.weeksOfMonth.join("、")}週）`;
             }).join("、")}
           </small>
         )}
